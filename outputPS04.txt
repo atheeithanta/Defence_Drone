@@ -1,0 +1,1579 @@
+PS04 - Disaster rescue robot: GBFS (h1, h2) and A* (h1)
+Group G164, registration 2025ac0587
+Input: start (0, 0), survivors [(7, 6)], capacity 64, grid 8 x 8
+Costs: .=1, S=1, E=1, G=5, F=7, X=inf
+Note: capacity not given: using rows x cols = 64
+
+Definitions used for every algorithm (so the evaluation is consistent):
+  nodes expanded  = nodes moved from OPEN to CLOSED, including the goal node (goal test on removal)
+  nodes generated = nodes inserted into OPEN, including the start node
+  memory          = maximum of |OPEN| + |CLOSED|, sampled after every expansion
+  path cost       = sum of the transition costs of the cells entered (the start cell is not counted)
+  path length     = number of moves
+  hazard cells    = fire (F) and gas (G) cells entered on the route
+  risk cost       = sum of the transition costs of the hazard cells entered (F = 7, G = 5)
+  risk penalty    = sum of (cost - 1) over the cells entered (the extra cost caused by hazards)
+  off-route       = expanded nodes that are not on the final route (exploration that did not help)
+  optimal         = path cost equals the Dijkstra reference cost (a check only, not a required algorithm)
+  execution time  = median of 30 runs with logging off
+
+== Initial environment ==
+    0 1 2 3 4 5 6 7   (x = column)
+  0 R . . F . . . .
+  1 . G . F . X . .
+  2 . . . . . X G .
+  3 X X . G . . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+Legend: R robot, S start, E survivor, . safe (1), G gas (5), F fire (7), X collapsed (blocked), + final route, * explored (CLOSED), o frontier (OPEN)
+Rescue robot R is deployed at (0, 0); survivors: [(7, 6)]; grid 8 x 8
+The grid is not modified by any search; every search starts from the initial grid.
+
+######## GBFS-h1 ########
+== Survivor (7, 6) (order 1) from (0, 0) ==
+--- Iteration 1 ---
+1. Current robot location (node expanded): (0, 0)
+   key h(current) = 13
+2. OPEN list before the selection (sorted by key): (0, 0) [13]
+   OPEN list after expanding (0, 0): (1, 0) [12], (0, 1) [12]
+3. CLOSED list (explored, including (0, 0)): (0, 0)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (1, 0): added to OPEN, h = 12
+     South (0, 1): added to OPEN, h = 12
+5. Calculated heuristic values: (1, 0)=12, (0, 1)=12
+6. Selected next location: (1, 0)
+7. Reason: lowest h in OPEN is 12 at (1, 0); 2 nodes tie at 12 [(1, 0), (0, 1)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 R o . F . . . .
+  1 o G . F . X . .
+  2 . . . . . X G .
+  3 X X . G . . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 2 ---
+1. Current robot location (node expanded): (1, 0)
+   key h(current) = 12
+2. OPEN list before the selection (sorted by key): (1, 0) [12], (0, 1) [12]
+   OPEN list after expanding (1, 0): (2, 0) [11], (1, 1) [11], (0, 1) [12]
+3. CLOSED list (explored, including (1, 0)): (0, 0), (1, 0)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (2, 0): added to OPEN, h = 11
+     West  (0, 0): already in CLOSED
+     South (1, 1): added to OPEN, h = 11
+5. Calculated heuristic values: (2, 0)=11, (1, 1)=11
+6. Selected next location: (2, 0)
+7. Reason: lowest h in OPEN is 11 at (2, 0); 2 nodes tie at 11 [(2, 0), (1, 1)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S R o F . . . .
+  1 o o . F . X . .
+  2 . . . . . X G .
+  3 X X . G . . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 3 ---
+1. Current robot location (node expanded): (2, 0)
+   key h(current) = 11
+2. OPEN list before the selection (sorted by key): (2, 0) [11], (1, 1) [11], (0, 1) [12]
+   OPEN list after expanding (2, 0): (3, 0) [10], (2, 1) [10], (1, 1) [11], (0, 1) [12]
+3. CLOSED list (explored, including (2, 0)): (0, 0), (1, 0), (2, 0)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (3, 0): added to OPEN, h = 10
+     West  (1, 0): already in CLOSED
+     South (2, 1): added to OPEN, h = 10
+5. Calculated heuristic values: (3, 0)=10, (2, 1)=10
+6. Selected next location: (3, 0)
+7. Reason: lowest h in OPEN is 10 at (3, 0); 2 nodes tie at 10 [(3, 0), (2, 1)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * R o . . . .
+  1 o o o F . X . .
+  2 . . . . . X G .
+  3 X X . G . . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 4 ---
+1. Current robot location (node expanded): (3, 0)
+   key h(current) = 10
+2. OPEN list before the selection (sorted by key): (3, 0) [10], (2, 1) [10], (1, 1) [11], (0, 1) [12]
+   OPEN list after expanding (3, 0): (4, 0) [9], (3, 1) [9], (2, 1) [10], (1, 1) [11], (0, 1) [12]
+3. CLOSED list (explored, including (3, 0)): (0, 0), (1, 0), (2, 0), (3, 0)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (4, 0): added to OPEN, h = 9
+     West  (2, 0): already in CLOSED
+     South (3, 1): added to OPEN, h = 9
+5. Calculated heuristic values: (4, 0)=9, (3, 1)=9
+6. Selected next location: (4, 0)
+7. Reason: lowest h in OPEN is 9 at (4, 0); 2 nodes tie at 9 [(4, 0), (3, 1)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * R o . . .
+  1 o o o o . X . .
+  2 . . . . . X G .
+  3 X X . G . . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 5 ---
+1. Current robot location (node expanded): (4, 0)
+   key h(current) = 9
+2. OPEN list before the selection (sorted by key): (4, 0) [9], (3, 1) [9], (2, 1) [10], (1, 1) [11], (0, 1) [12]
+   OPEN list after expanding (4, 0): (5, 0) [8], (4, 1) [8], (3, 1) [9], (2, 1) [10], (1, 1) [11], (0, 1) [12]
+3. CLOSED list (explored, including (4, 0)): (0, 0), (1, 0), (2, 0), (3, 0), (4, 0)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (5, 0): added to OPEN, h = 8
+     West  (3, 0): already in CLOSED
+     South (4, 1): added to OPEN, h = 8
+5. Calculated heuristic values: (5, 0)=8, (4, 1)=8
+6. Selected next location: (5, 0)
+7. Reason: lowest h in OPEN is 8 at (5, 0); 2 nodes tie at 8 [(5, 0), (4, 1)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * * R o . .
+  1 o o o o o X . .
+  2 . . . . . X G .
+  3 X X . G . . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 6 ---
+1. Current robot location (node expanded): (5, 0)
+   key h(current) = 8
+2. OPEN list before the selection (sorted by key): (5, 0) [8], (4, 1) [8], (3, 1) [9], (2, 1) [10], (1, 1) [11], (0, 1) [12]
+   OPEN list after expanding (5, 0): (6, 0) [7], (4, 1) [8], (3, 1) [9], (2, 1) [10], (1, 1) [11], (0, 1) [12]
+3. CLOSED list (explored, including (5, 0)): (0, 0), (1, 0), (2, 0), (3, 0), (4, 0), (5, 0)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (6, 0): added to OPEN, h = 7
+     West  (4, 0): already in CLOSED
+     South (5, 1): blocked (X)
+5. Calculated heuristic values: (6, 0)=7
+6. Selected next location: (6, 0)
+7. Reason: lowest h in OPEN is 7 at (6, 0)
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * * * R o .
+  1 o o o o o X . .
+  2 . . . . . X G .
+  3 X X . G . . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 7 ---
+1. Current robot location (node expanded): (6, 0)
+   key h(current) = 7
+2. OPEN list before the selection (sorted by key): (6, 0) [7], (4, 1) [8], (3, 1) [9], (2, 1) [10], (1, 1) [11], (0, 1) [12]
+   OPEN list after expanding (6, 0): (7, 0) [6], (6, 1) [6], (4, 1) [8], (3, 1) [9], (2, 1) [10], (1, 1) [11], (0, 1) [12]
+3. CLOSED list (explored, including (6, 0)): (0, 0), (1, 0), (2, 0), (3, 0), (4, 0), (5, 0), (6, 0)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (7, 0): added to OPEN, h = 6
+     West  (5, 0): already in CLOSED
+     South (6, 1): added to OPEN, h = 6
+5. Calculated heuristic values: (7, 0)=6, (6, 1)=6
+6. Selected next location: (7, 0)
+7. Reason: lowest h in OPEN is 6 at (7, 0); 2 nodes tie at 6 [(7, 0), (6, 1)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * * * * R o
+  1 o o o o o X o .
+  2 . . . . . X G .
+  3 X X . G . . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 8 ---
+1. Current robot location (node expanded): (7, 0)
+   key h(current) = 6
+2. OPEN list before the selection (sorted by key): (7, 0) [6], (6, 1) [6], (4, 1) [8], (3, 1) [9], (2, 1) [10], (1, 1) [11], (0, 1) [12]
+   OPEN list after expanding (7, 0): (7, 1) [5], (6, 1) [6], (4, 1) [8], (3, 1) [9], (2, 1) [10], (1, 1) [11], (0, 1) [12]
+3. CLOSED list (explored, including (7, 0)): (0, 0), (1, 0), (2, 0), (3, 0), (4, 0), (5, 0), (6, 0), (7, 0)
+4. Available neighbouring locations (order E, N, W, S):
+     West  (6, 0): already in CLOSED
+     South (7, 1): added to OPEN, h = 5
+5. Calculated heuristic values: (7, 1)=5
+6. Selected next location: (7, 1)
+7. Reason: lowest h in OPEN is 5 at (7, 1)
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * * * * * R
+  1 o o o o o X o o
+  2 . . . . . X G .
+  3 X X . G . . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 9 ---
+1. Current robot location (node expanded): (7, 1)
+   key h(current) = 5
+2. OPEN list before the selection (sorted by key): (7, 1) [5], (6, 1) [6], (4, 1) [8], (3, 1) [9], (2, 1) [10], (1, 1) [11], (0, 1) [12]
+   OPEN list after expanding (7, 1): (7, 2) [4], (6, 1) [6], (4, 1) [8], (3, 1) [9], (2, 1) [10], (1, 1) [11], (0, 1) [12]
+3. CLOSED list (explored, including (7, 1)): (0, 0), (1, 0), (2, 0), (3, 0), (4, 0), (5, 0), (6, 0), (7, 0), (7, 1)
+4. Available neighbouring locations (order E, N, W, S):
+     North (7, 0): already in CLOSED
+     West  (6, 1): already in OPEN, h = 6
+     South (7, 2): added to OPEN, h = 4
+5. Calculated heuristic values: (6, 1)=6, (7, 2)=4
+6. Selected next location: (7, 2)
+7. Reason: lowest h in OPEN is 4 at (7, 2)
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * * * * * *
+  1 o o o o o X o R
+  2 . . . . . X G o
+  3 X X . G . . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 10 ---
+1. Current robot location (node expanded): (7, 2)
+   key h(current) = 4
+2. OPEN list before the selection (sorted by key): (7, 2) [4], (6, 1) [6], (4, 1) [8], (3, 1) [9], (2, 1) [10], (1, 1) [11], (0, 1) [12]
+   OPEN list after expanding (7, 2): (7, 3) [3], (6, 2) [5], (6, 1) [6], (4, 1) [8], (3, 1) [9], (2, 1) [10], (1, 1) [11], (0, 1) [12]
+3. CLOSED list (explored, including (7, 2)): (0, 0), (1, 0), (2, 0), (3, 0), (4, 0), (5, 0), (6, 0), (7, 0), (7, 1), (7, 2)
+4. Available neighbouring locations (order E, N, W, S):
+     North (7, 1): already in CLOSED
+     West  (6, 2): added to OPEN, h = 5
+     South (7, 3): added to OPEN, h = 3
+5. Calculated heuristic values: (6, 2)=5, (7, 3)=3
+6. Selected next location: (7, 3)
+7. Reason: lowest h in OPEN is 3 at (7, 3)
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * * * * * *
+  1 o o o o o X o *
+  2 . . . . . X o R
+  3 X X . G . . . o
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 11 ---
+1. Current robot location (node expanded): (7, 3)
+   key h(current) = 3
+2. OPEN list before the selection (sorted by key): (7, 3) [3], (6, 2) [5], (6, 1) [6], (4, 1) [8], (3, 1) [9], (2, 1) [10], (1, 1) [11], (0, 1) [12]
+   OPEN list after expanding (7, 3): (7, 4) [2], (6, 3) [4], (6, 2) [5], (6, 1) [6], (4, 1) [8], (3, 1) [9], (2, 1) [10], (1, 1) [11], (0, 1) [12]
+3. CLOSED list (explored, including (7, 3)): (0, 0), (1, 0), (2, 0), (3, 0), (4, 0), (5, 0), (6, 0), (7, 0), (7, 1), (7, 2), (7, 3)
+4. Available neighbouring locations (order E, N, W, S):
+     North (7, 2): already in CLOSED
+     West  (6, 3): added to OPEN, h = 4
+     South (7, 4): added to OPEN, h = 2
+5. Calculated heuristic values: (6, 3)=4, (7, 4)=2
+6. Selected next location: (7, 4)
+7. Reason: lowest h in OPEN is 2 at (7, 4)
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * * * * * *
+  1 o o o o o X o *
+  2 . . . . . X o *
+  3 X X . G . . o R
+  4 . . . . X . . o
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 12 ---
+1. Current robot location (node expanded): (7, 4)
+   key h(current) = 2
+2. OPEN list before the selection (sorted by key): (7, 4) [2], (6, 3) [4], (6, 2) [5], (6, 1) [6], (4, 1) [8], (3, 1) [9], (2, 1) [10], (1, 1) [11], (0, 1) [12]
+   OPEN list after expanding (7, 4): (7, 5) [1], (6, 4) [3], (6, 3) [4], (6, 2) [5], (6, 1) [6], (4, 1) [8], (3, 1) [9], (2, 1) [10], (1, 1) [11], (0, 1) [12]
+3. CLOSED list (explored, including (7, 4)): (0, 0), (1, 0), (2, 0), (3, 0), (4, 0), (5, 0), (6, 0), (7, 0), (7, 1), (7, 2), (7, 3), (7, 4)
+4. Available neighbouring locations (order E, N, W, S):
+     North (7, 3): already in CLOSED
+     West  (6, 4): added to OPEN, h = 3
+     South (7, 5): added to OPEN, h = 1
+5. Calculated heuristic values: (6, 4)=3, (7, 5)=1
+6. Selected next location: (7, 5)
+7. Reason: lowest h in OPEN is 1 at (7, 5)
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * * * * * *
+  1 o o o o o X o *
+  2 . . . . . X o *
+  3 X X . G . . o *
+  4 . . . . X . o R
+  5 . G . . . X . o
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 13 ---
+1. Current robot location (node expanded): (7, 5)
+   key h(current) = 1
+2. OPEN list before the selection (sorted by key): (7, 5) [1], (6, 4) [3], (6, 3) [4], (6, 2) [5], (6, 1) [6], (4, 1) [8], (3, 1) [9], (2, 1) [10], (1, 1) [11], (0, 1) [12]
+   OPEN list after expanding (7, 5): (7, 6) [0], (6, 5) [2], (6, 4) [3], (6, 3) [4], (6, 2) [5], (6, 1) [6], (4, 1) [8], (3, 1) [9], (2, 1) [10], (1, 1) [11], (0, 1) [12]
+3. CLOSED list (explored, including (7, 5)): (0, 0), (1, 0), (2, 0), (3, 0), (4, 0), (5, 0), (6, 0), (7, 0), (7, 1), (7, 2), (7, 3), (7, 4), (7, 5)
+4. Available neighbouring locations (order E, N, W, S):
+     North (7, 4): already in CLOSED
+     West  (6, 5): added to OPEN, h = 2
+     South (7, 6): added to OPEN, h = 0
+5. Calculated heuristic values: (6, 5)=2, (7, 6)=0
+6. Selected next location: (7, 6)
+7. Reason: lowest h in OPEN is 0 at (7, 6)
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * * * * * *
+  1 o o o o o X o *
+  2 . . . . . X o *
+  3 X X . G . . o *
+  4 . . . . X . o *
+  5 . G . . . X o R
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 14 ---
+1. Current robot location (node expanded): (7, 6)
+   key h(current) = 0
+2. OPEN list before the selection (sorted by key): (7, 6) [0], (6, 5) [2], (6, 4) [3], (6, 3) [4], (6, 2) [5], (6, 1) [6], (4, 1) [8], (3, 1) [9], (2, 1) [10], (1, 1) [11], (0, 1) [12]
+   OPEN list after expanding (7, 6): (6, 5) [2], (6, 4) [3], (6, 3) [4], (6, 2) [5], (6, 1) [6], (4, 1) [8], (3, 1) [9], (2, 1) [10], (1, 1) [11], (0, 1) [12]
+3. CLOSED list (explored, including (7, 6)): (0, 0), (1, 0), (2, 0), (3, 0), (4, 0), (5, 0), (6, 0), (7, 0), (7, 1), (7, 2), (7, 3), (7, 4), (7, 5), (7, 6)
+4. Available neighbouring locations: none
+5. Calculated heuristic values: none calculated
+6. Selected next location: None
+7. Reason: the goal was removed from OPEN: the survivor is reached and the search stops
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * * * * * *
+  1 o o o o o X o *
+  2 . . . . . X o *
+  3 X X . G . . o *
+  4 . . . . X . o *
+  5 . G . . . X o *
+  6 . . X . . . . R
+  7 . . . G . . X .
+
+== Final route (steps 13) ==
+(0, 0) -> (1, 0) -> (2, 0) -> (3, 0) -> (4, 0) -> (5, 0) -> (6, 0) -> (7, 0) -> (7, 1) -> (7, 2) -> (7, 3) -> (7, 4) -> (7, 5) -> (7, 6)
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S + + + + + + +
+  1 . G . F . X . +
+  2 . . . . . X G +
+  3 X X . G . . . +
+  4 . . . . X . . +
+  5 . G . . . X . +
+  6 . . X . . . . E
+  7 . . . G . . X .
+Legend: R robot, S start, E survivor, . safe (1), G gas (5), F fire (7), X collapsed (blocked), + final route, * explored (CLOSED), o frontier (OPEN)
+Steps taken: 13; fire regions encountered: 1; gas regions encountered: 0
+Total accumulated environmental risk cost: 7 (risk penalty above safe cost: 6); total path cost: 19; final heuristic value: 0
+Optimal cost (Dijkstra reference): 13; this route is NOT optimal
+Nodes expanded 14, generated 24, peak OPEN+CLOSED 24, off-route expansions 0, median time 0.4549 ms
+
+######## GBFS-h2 ########
+== Survivor (7, 6) (order 1) from (0, 0) ==
+--- Iteration 1 ---
+1. Current robot location (node expanded): (0, 0)
+   key h(current) = 20.4286
+2. OPEN list before the selection (sorted by key): (0, 0) [20.4286]
+   OPEN list after expanding (0, 0): (0, 1) [18.439], (1, 0) [19.814]
+3. CLOSED list (explored, including (0, 0)): (0, 0)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (1, 0): added to OPEN, h = 19.814
+     South (0, 1): added to OPEN, h = 18.439
+5. Calculated heuristic values: (1, 0)=19.814, (0, 1)=18.439
+6. Selected next location: (0, 1)
+7. Reason: lowest h in OPEN is 18.439 at (0, 1)
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 R o . F . . . .
+  1 o G . F . X . .
+  2 . . . . . X G .
+  3 X X . G . . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 2 ---
+1. Current robot location (node expanded): (0, 1)
+   key h(current) = 18.439
+2. OPEN list before the selection (sorted by key): (0, 1) [18.439], (1, 0) [19.814]
+   OPEN list after expanding (0, 1): (0, 2) [14.8824], (1, 1) [17.7222], (1, 0) [19.814]
+3. CLOSED list (explored, including (0, 1)): (0, 0), (0, 1)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (1, 1): added to OPEN, h = 17.7222
+     North (0, 0): already in CLOSED
+     South (0, 2): added to OPEN, h = 14.8824
+5. Calculated heuristic values: (1, 1)=17.7222, (0, 2)=14.8824
+6. Selected next location: (0, 2)
+7. Reason: lowest h in OPEN is 14.8824 at (0, 2)
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S o . F . . . .
+  1 R o . F . X . .
+  2 o . . . . X G .
+  3 X X . G . . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 3 ---
+1. Current robot location (node expanded): (0, 2)
+   key h(current) = 14.8824
+2. OPEN list before the selection (sorted by key): (0, 2) [14.8824], (1, 1) [17.7222], (1, 0) [19.814]
+   OPEN list after expanding (0, 2): (1, 2) [14], (1, 1) [17.7222], (1, 0) [19.814]
+3. CLOSED list (explored, including (0, 2)): (0, 0), (0, 1), (0, 2)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (1, 2): added to OPEN, h = 14
+     North (0, 1): already in CLOSED
+     South (0, 3): blocked (X)
+5. Calculated heuristic values: (1, 2)=14
+6. Selected next location: (1, 2)
+7. Reason: lowest h in OPEN is 14 at (1, 2)
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S o . F . . . .
+  1 * o . F . X . .
+  2 R o . . . X G .
+  3 X X . G . . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 4 ---
+1. Current robot location (node expanded): (1, 2)
+   key h(current) = 14
+2. OPEN list before the selection (sorted by key): (1, 2) [14], (1, 1) [17.7222], (1, 0) [19.814]
+   OPEN list after expanding (1, 2): (2, 2) [11.7692], (1, 1) [17.7222], (1, 0) [19.814]
+3. CLOSED list (explored, including (1, 2)): (0, 0), (0, 1), (0, 2), (1, 2)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (2, 2): added to OPEN, h = 11.7692
+     North (1, 1): already in OPEN, h = 17.7222
+     West  (0, 2): already in CLOSED
+     South (1, 3): blocked (X)
+5. Calculated heuristic values: (2, 2)=11.7692, (1, 1)=17.7222
+6. Selected next location: (2, 2)
+7. Reason: lowest h in OPEN is 11.7692 at (2, 2)
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S o . F . . . .
+  1 * o . F . X . .
+  2 * R o . . X G .
+  3 X X . G . . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 5 ---
+1. Current robot location (node expanded): (2, 2)
+   key h(current) = 11.7692
+2. OPEN list before the selection (sorted by key): (2, 2) [11.7692], (1, 1) [17.7222], (1, 0) [19.814]
+   OPEN list after expanding (2, 2): (2, 3) [9.52381], (3, 2) [10.9091], (2, 1) [14.5161], (1, 1) [17.7222], (1, 0) [19.814]
+3. CLOSED list (explored, including (2, 2)): (0, 0), (0, 1), (0, 2), (1, 2), (2, 2)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (3, 2): added to OPEN, h = 10.9091
+     North (2, 1): added to OPEN, h = 14.5161
+     West  (1, 2): already in CLOSED
+     South (2, 3): added to OPEN, h = 9.52381
+5. Calculated heuristic values: (3, 2)=10.9091, (2, 1)=14.5161, (2, 3)=9.52381
+6. Selected next location: (2, 3)
+7. Reason: lowest h in OPEN is 9.52381 at (2, 3)
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S o . F . . . .
+  1 * o o F . X . .
+  2 * * R o . X G .
+  3 X X o G . . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 6 ---
+1. Current robot location (node expanded): (2, 3)
+   key h(current) = 9.52381
+2. OPEN list before the selection (sorted by key): (2, 3) [9.52381], (3, 2) [10.9091], (2, 1) [14.5161], (1, 1) [17.7222], (1, 0) [19.814]
+   OPEN list after expanding (2, 3): (2, 4) [7], (3, 3) [8.55556], (3, 2) [10.9091], (2, 1) [14.5161], (1, 1) [17.7222], (1, 0) [19.814]
+3. CLOSED list (explored, including (2, 3)): (0, 0), (0, 1), (0, 2), (1, 2), (2, 2), (2, 3)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (3, 3): added to OPEN, h = 8.55556
+     North (2, 2): already in CLOSED
+     West  (1, 3): blocked (X)
+     South (2, 4): added to OPEN, h = 7
+5. Calculated heuristic values: (3, 3)=8.55556, (2, 4)=7
+6. Selected next location: (2, 4)
+7. Reason: lowest h in OPEN is 7 at (2, 4)
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S o . F . . . .
+  1 * o o F . X . .
+  2 * * * o . X G .
+  3 X X R o . . . .
+  4 . . o . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 7 ---
+1. Current robot location (node expanded): (2, 4)
+   key h(current) = 7
+2. OPEN list before the selection (sorted by key): (2, 4) [7], (3, 3) [8.55556], (3, 2) [10.9091], (2, 1) [14.5161], (1, 1) [17.7222], (1, 0) [19.814]
+   OPEN list after expanding (2, 4): (3, 4) [6], (2, 5) [6], (3, 3) [8.55556], (1, 4) [9.77778], (3, 2) [10.9091], (2, 1) [14.5161], (1, 1) [17.7222], (1, 0) [19.814]
+3. CLOSED list (explored, including (2, 4)): (0, 0), (0, 1), (0, 2), (1, 2), (2, 2), (2, 3), (2, 4)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (3, 4): added to OPEN, h = 6
+     North (2, 3): already in CLOSED
+     West  (1, 4): added to OPEN, h = 9.77778
+     South (2, 5): added to OPEN, h = 6
+5. Calculated heuristic values: (3, 4)=6, (1, 4)=9.77778, (2, 5)=6
+6. Selected next location: (3, 4)
+7. Reason: lowest h in OPEN is 6 at (3, 4); 2 nodes tie at 6 [(3, 4), (2, 5)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S o . F . . . .
+  1 * o o F . X . .
+  2 * * * o . X G .
+  3 X X * o . . . .
+  4 . o R o X . . .
+  5 . G o . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 8 ---
+1. Current robot location (node expanded): (3, 4)
+   key h(current) = 6
+2. OPEN list before the selection (sorted by key): (3, 4) [6], (2, 5) [6], (3, 3) [8.55556], (1, 4) [9.77778], (3, 2) [10.9091], (2, 1) [14.5161], (1, 1) [17.7222], (1, 0) [19.814]
+   OPEN list after expanding (3, 4): (3, 5) [5], (2, 5) [6], (3, 3) [8.55556], (1, 4) [9.77778], (3, 2) [10.9091], (2, 1) [14.5161], (1, 1) [17.7222], (1, 0) [19.814]
+3. CLOSED list (explored, including (3, 4)): (0, 0), (0, 1), (0, 2), (1, 2), (2, 2), (2, 3), (2, 4), (3, 4)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (4, 4): blocked (X)
+     North (3, 3): already in OPEN, h = 8.55556
+     West  (2, 4): already in CLOSED
+     South (3, 5): added to OPEN, h = 5
+5. Calculated heuristic values: (3, 3)=8.55556, (3, 5)=5
+6. Selected next location: (3, 5)
+7. Reason: lowest h in OPEN is 5 at (3, 5)
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S o . F . . . .
+  1 * o o F . X . .
+  2 * * * o . X G .
+  3 X X * o . . . .
+  4 . o * R X . . .
+  5 . G o o . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 9 ---
+1. Current robot location (node expanded): (3, 5)
+   key h(current) = 5
+2. OPEN list before the selection (sorted by key): (3, 5) [5], (2, 5) [6], (3, 3) [8.55556], (1, 4) [9.77778], (3, 2) [10.9091], (2, 1) [14.5161], (1, 1) [17.7222], (1, 0) [19.814]
+   OPEN list after expanding (3, 5): (4, 5) [4], (3, 6) [4], (2, 5) [6], (3, 3) [8.55556], (1, 4) [9.77778], (3, 2) [10.9091], (2, 1) [14.5161], (1, 1) [17.7222], (1, 0) [19.814]
+3. CLOSED list (explored, including (3, 5)): (0, 0), (0, 1), (0, 2), (1, 2), (2, 2), (2, 3), (2, 4), (3, 4), (3, 5)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (4, 5): added to OPEN, h = 4
+     North (3, 4): already in CLOSED
+     West  (2, 5): already in OPEN, h = 6
+     South (3, 6): added to OPEN, h = 4
+5. Calculated heuristic values: (4, 5)=4, (2, 5)=6, (3, 6)=4
+6. Selected next location: (4, 5)
+7. Reason: lowest h in OPEN is 4 at (4, 5); 2 nodes tie at 4 [(4, 5), (3, 6)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S o . F . . . .
+  1 * o o F . X . .
+  2 * * * o . X G .
+  3 X X * o . . . .
+  4 . o * * X . . .
+  5 . G o R o X . .
+  6 . . X o . . . E
+  7 . . . G . . X .
+
+--- Iteration 10 ---
+1. Current robot location (node expanded): (4, 5)
+   key h(current) = 4
+2. OPEN list before the selection (sorted by key): (4, 5) [4], (3, 6) [4], (2, 5) [6], (3, 3) [8.55556], (1, 4) [9.77778], (3, 2) [10.9091], (2, 1) [14.5161], (1, 1) [17.7222], (1, 0) [19.814]
+   OPEN list after expanding (4, 5): (4, 6) [3], (3, 6) [4], (2, 5) [6], (3, 3) [8.55556], (1, 4) [9.77778], (3, 2) [10.9091], (2, 1) [14.5161], (1, 1) [17.7222], (1, 0) [19.814]
+3. CLOSED list (explored, including (4, 5)): (0, 0), (0, 1), (0, 2), (1, 2), (2, 2), (2, 3), (2, 4), (3, 4), (3, 5), (4, 5)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (5, 5): blocked (X)
+     North (4, 4): blocked (X)
+     West  (3, 5): already in CLOSED
+     South (4, 6): added to OPEN, h = 3
+5. Calculated heuristic values: (4, 6)=3
+6. Selected next location: (4, 6)
+7. Reason: lowest h in OPEN is 3 at (4, 6)
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S o . F . . . .
+  1 * o o F . X . .
+  2 * * * o . X G .
+  3 X X * o . . . .
+  4 . o * * X . . .
+  5 . G o * R X . .
+  6 . . X o o . . E
+  7 . . . G . . X .
+
+--- Iteration 11 ---
+1. Current robot location (node expanded): (4, 6)
+   key h(current) = 3
+2. OPEN list before the selection (sorted by key): (4, 6) [3], (3, 6) [4], (2, 5) [6], (3, 3) [8.55556], (1, 4) [9.77778], (3, 2) [10.9091], (2, 1) [14.5161], (1, 1) [17.7222], (1, 0) [19.814]
+   OPEN list after expanding (4, 6): (5, 6) [2], (3, 6) [4], (4, 7) [4], (2, 5) [6], (3, 3) [8.55556], (1, 4) [9.77778], (3, 2) [10.9091], (2, 1) [14.5161], (1, 1) [17.7222], (1, 0) [19.814]
+3. CLOSED list (explored, including (4, 6)): (0, 0), (0, 1), (0, 2), (1, 2), (2, 2), (2, 3), (2, 4), (3, 4), (3, 5), (4, 5), (4, 6)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (5, 6): added to OPEN, h = 2
+     North (4, 5): already in CLOSED
+     West  (3, 6): already in OPEN, h = 4
+     South (4, 7): added to OPEN, h = 4
+5. Calculated heuristic values: (5, 6)=2, (3, 6)=4, (4, 7)=4
+6. Selected next location: (5, 6)
+7. Reason: lowest h in OPEN is 2 at (5, 6)
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S o . F . . . .
+  1 * o o F . X . .
+  2 * * * o . X G .
+  3 X X * o . . . .
+  4 . o * * X . . .
+  5 . G o * * X . .
+  6 . . X o R o . E
+  7 . . . G o . X .
+
+--- Iteration 12 ---
+1. Current robot location (node expanded): (5, 6)
+   key h(current) = 2
+2. OPEN list before the selection (sorted by key): (5, 6) [2], (3, 6) [4], (4, 7) [4], (2, 5) [6], (3, 3) [8.55556], (1, 4) [9.77778], (3, 2) [10.9091], (2, 1) [14.5161], (1, 1) [17.7222], (1, 0) [19.814]
+   OPEN list after expanding (5, 6): (6, 6) [1], (5, 7) [3], (3, 6) [4], (4, 7) [4], (2, 5) [6], (3, 3) [8.55556], (1, 4) [9.77778], (3, 2) [10.9091], (2, 1) [14.5161], (1, 1) [17.7222], (1, 0) [19.814]
+3. CLOSED list (explored, including (5, 6)): (0, 0), (0, 1), (0, 2), (1, 2), (2, 2), (2, 3), (2, 4), (3, 4), (3, 5), (4, 5), (4, 6), (5, 6)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (6, 6): added to OPEN, h = 1
+     North (5, 5): blocked (X)
+     West  (4, 6): already in CLOSED
+     South (5, 7): added to OPEN, h = 3
+5. Calculated heuristic values: (6, 6)=1, (5, 7)=3
+6. Selected next location: (6, 6)
+7. Reason: lowest h in OPEN is 1 at (6, 6)
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S o . F . . . .
+  1 * o o F . X . .
+  2 * * * o . X G .
+  3 X X * o . . . .
+  4 . o * * X . . .
+  5 . G o * * X . .
+  6 . . X o * R o E
+  7 . . . G o o X .
+
+--- Iteration 13 ---
+1. Current robot location (node expanded): (6, 6)
+   key h(current) = 1
+2. OPEN list before the selection (sorted by key): (6, 6) [1], (5, 7) [3], (3, 6) [4], (4, 7) [4], (2, 5) [6], (3, 3) [8.55556], (1, 4) [9.77778], (3, 2) [10.9091], (2, 1) [14.5161], (1, 1) [17.7222], (1, 0) [19.814]
+   OPEN list after expanding (6, 6): (7, 6) [0], (6, 5) [2], (5, 7) [3], (3, 6) [4], (4, 7) [4], (2, 5) [6], (3, 3) [8.55556], (1, 4) [9.77778], (3, 2) [10.9091], (2, 1) [14.5161], (1, 1) [17.7222], (1, 0) [19.814]
+3. CLOSED list (explored, including (6, 6)): (0, 0), (0, 1), (0, 2), (1, 2), (2, 2), (2, 3), (2, 4), (3, 4), (3, 5), (4, 5), (4, 6), (5, 6), (6, 6)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (7, 6): added to OPEN, h = 0
+     North (6, 5): added to OPEN, h = 2
+     West  (5, 6): already in CLOSED
+     South (6, 7): blocked (X)
+5. Calculated heuristic values: (7, 6)=0, (6, 5)=2
+6. Selected next location: (7, 6)
+7. Reason: lowest h in OPEN is 0 at (7, 6)
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S o . F . . . .
+  1 * o o F . X . .
+  2 * * * o . X G .
+  3 X X * o . . . .
+  4 . o * * X . . .
+  5 . G o * * X o .
+  6 . . X o * * R E
+  7 . . . G o o X .
+
+--- Iteration 14 ---
+1. Current robot location (node expanded): (7, 6)
+   key h(current) = 0
+2. OPEN list before the selection (sorted by key): (7, 6) [0], (6, 5) [2], (5, 7) [3], (3, 6) [4], (4, 7) [4], (2, 5) [6], (3, 3) [8.55556], (1, 4) [9.77778], (3, 2) [10.9091], (2, 1) [14.5161], (1, 1) [17.7222], (1, 0) [19.814]
+   OPEN list after expanding (7, 6): (6, 5) [2], (5, 7) [3], (3, 6) [4], (4, 7) [4], (2, 5) [6], (3, 3) [8.55556], (1, 4) [9.77778], (3, 2) [10.9091], (2, 1) [14.5161], (1, 1) [17.7222], (1, 0) [19.814]
+3. CLOSED list (explored, including (7, 6)): (0, 0), (0, 1), (0, 2), (1, 2), (2, 2), (2, 3), (2, 4), (3, 4), (3, 5), (4, 5), (4, 6), (5, 6), (6, 6), (7, 6)
+4. Available neighbouring locations: none
+5. Calculated heuristic values: none calculated
+6. Selected next location: None
+7. Reason: the goal was removed from OPEN: the survivor is reached and the search stops
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S o . F . . . .
+  1 * o o F . X . .
+  2 * * * o . X G .
+  3 X X * o . . . .
+  4 . o * * X . . .
+  5 . G o * * X o .
+  6 . . X o * * * R
+  7 . . . G o o X .
+
+== Final route (steps 13) ==
+(0, 0) -> (0, 1) -> (0, 2) -> (1, 2) -> (2, 2) -> (2, 3) -> (2, 4) -> (3, 4) -> (3, 5) -> (4, 5) -> (4, 6) -> (5, 6) -> (6, 6) -> (7, 6)
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S . . F . . . .
+  1 + G . F . X . .
+  2 + + + . . X G .
+  3 X X + G . . . .
+  4 . . + + X . . .
+  5 . G . + + X . .
+  6 . . X . + + + E
+  7 . . . G . . X .
+Legend: R robot, S start, E survivor, . safe (1), G gas (5), F fire (7), X collapsed (blocked), + final route, * explored (CLOSED), o frontier (OPEN)
+Steps taken: 13; fire regions encountered: 0; gas regions encountered: 0
+Total accumulated environmental risk cost: 0 (risk penalty above safe cost: 0); total path cost: 13; final heuristic value: 0
+Optimal cost (Dijkstra reference): 13; this route is optimal
+Nodes expanded 14, generated 25, peak OPEN+CLOSED 25, off-route expansions 0, median time 1.8016 ms
+
+######## A*-h1 ########
+== Survivor (7, 6) (order 1) from (0, 0) ==
+--- Iteration 1 ---
+1. Current robot location (node expanded): (0, 0)
+   g = 0, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (0, 0) [13]
+   OPEN list after expanding (0, 0): (1, 0) [13], (0, 1) [13]
+3. CLOSED list (explored, including (0, 0)): (0, 0)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (1, 0): added (g=1, f=13), h = 12
+     South (0, 1): added (g=1, f=13), h = 12
+5. Calculated heuristic values: (1, 0)=12, (0, 1)=12
+6. Selected next location: (1, 0)
+7. Reason: lowest f in OPEN is 13 at (1, 0); 2 nodes tie at 13 [(1, 0), (0, 1)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 R o . F . . . .
+  1 o G . F . X . .
+  2 . . . . . X G .
+  3 X X . G . . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 2 ---
+1. Current robot location (node expanded): (1, 0)
+   g = 1, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (1, 0) [13], (0, 1) [13]
+   OPEN list after expanding (1, 0): (2, 0) [13], (0, 1) [13], (1, 1) [17]
+3. CLOSED list (explored, including (1, 0)): (0, 0), (1, 0)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (2, 0): added (g=2, f=13), h = 11
+     West  (0, 0): already in CLOSED
+     South (1, 1): added (g=6, f=17), h = 11
+5. Calculated heuristic values: (2, 0)=11, (1, 1)=11
+6. Selected next location: (2, 0)
+7. Reason: lowest f in OPEN is 13 at (2, 0); 2 nodes tie at 13 [(2, 0), (0, 1)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S R o F . . . .
+  1 o o . F . X . .
+  2 . . . . . X G .
+  3 X X . G . . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 3 ---
+1. Current robot location (node expanded): (2, 0)
+   g = 2, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (2, 0) [13], (0, 1) [13], (1, 1) [17]
+   OPEN list after expanding (2, 0): (0, 1) [13], (2, 1) [13], (1, 1) [17], (3, 0) [19]
+3. CLOSED list (explored, including (2, 0)): (0, 0), (1, 0), (2, 0)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (3, 0): added (g=9, f=19), h = 10
+     West  (1, 0): already in CLOSED
+     South (2, 1): added (g=3, f=13), h = 10
+5. Calculated heuristic values: (3, 0)=10, (2, 1)=10
+6. Selected next location: (0, 1)
+7. Reason: lowest f in OPEN is 13 at (0, 1); 2 nodes tie at 13 [(0, 1), (2, 1)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * R o . . . .
+  1 o o o F . X . .
+  2 . . . . . X G .
+  3 X X . G . . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 4 ---
+1. Current robot location (node expanded): (0, 1)
+   g = 1, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (0, 1) [13], (2, 1) [13], (1, 1) [17], (3, 0) [19]
+   OPEN list after expanding (0, 1): (2, 1) [13], (0, 2) [13], (1, 1) [17], (3, 0) [19]
+3. CLOSED list (explored, including (0, 1)): (0, 0), (1, 0), (2, 0), (0, 1)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (1, 1): not better (g=6 <= 6)
+     North (0, 0): already in CLOSED
+     South (0, 2): added (g=2, f=13), h = 11
+5. Calculated heuristic values: (0, 2)=11
+6. Selected next location: (2, 1)
+7. Reason: lowest f in OPEN is 13 at (2, 1); 2 nodes tie at 13 [(2, 1), (0, 2)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 R o o F . X . .
+  2 o . . . . X G .
+  3 X X . G . . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 5 ---
+1. Current robot location (node expanded): (2, 1)
+   g = 3, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (2, 1) [13], (0, 2) [13], (1, 1) [17], (3, 0) [19]
+   OPEN list after expanding (2, 1): (0, 2) [13], (2, 2) [13], (1, 1) [17], (3, 0) [19], (3, 1) [19]
+3. CLOSED list (explored, including (2, 1)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (3, 1): added (g=10, f=19), h = 9
+     North (2, 0): already in CLOSED
+     West  (1, 1): not better (g=6 <= 8)
+     South (2, 2): added (g=4, f=13), h = 9
+5. Calculated heuristic values: (3, 1)=9, (2, 2)=9
+6. Selected next location: (0, 2)
+7. Reason: lowest f in OPEN is 13 at (0, 2); 2 nodes tie at 13 [(0, 2), (2, 2)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o R o . X . .
+  2 o . o . . X G .
+  3 X X . G . . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 6 ---
+1. Current robot location (node expanded): (0, 2)
+   g = 2, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (0, 2) [13], (2, 2) [13], (1, 1) [17], (3, 0) [19], (3, 1) [19]
+   OPEN list after expanding (0, 2): (1, 2) [13], (2, 2) [13], (1, 1) [17], (3, 0) [19], (3, 1) [19]
+3. CLOSED list (explored, including (0, 2)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (1, 2): added (g=3, f=13), h = 10
+     North (0, 1): already in CLOSED
+     South (0, 3): blocked (X)
+5. Calculated heuristic values: (1, 2)=10
+6. Selected next location: (1, 2)
+7. Reason: lowest f in OPEN is 13 at (1, 2); 2 nodes tie at 13 [(1, 2), (2, 2)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o . X . .
+  2 R o o . . X G .
+  3 X X . G . . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 7 ---
+1. Current robot location (node expanded): (1, 2)
+   g = 3, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (1, 2) [13], (2, 2) [13], (1, 1) [17], (3, 0) [19], (3, 1) [19]
+   OPEN list after expanding (1, 2): (2, 2) [13], (1, 1) [17], (3, 0) [19], (3, 1) [19]
+3. CLOSED list (explored, including (1, 2)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (2, 2): not better (g=4 <= 4)
+     North (1, 1): not better (g=6 <= 8)
+     West  (0, 2): already in CLOSED
+     South (1, 3): blocked (X)
+5. Calculated heuristic values: none calculated
+6. Selected next location: (2, 2)
+7. Reason: lowest f in OPEN is 13 at (2, 2)
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o . X . .
+  2 * R o . . X G .
+  3 X X . G . . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 8 ---
+1. Current robot location (node expanded): (2, 2)
+   g = 4, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (2, 2) [13], (1, 1) [17], (3, 0) [19], (3, 1) [19]
+   OPEN list after expanding (2, 2): (3, 2) [13], (2, 3) [13], (1, 1) [17], (3, 0) [19], (3, 1) [19]
+3. CLOSED list (explored, including (2, 2)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (3, 2): added (g=5, f=13), h = 8
+     North (2, 1): already in CLOSED
+     West  (1, 2): already in CLOSED
+     South (2, 3): added (g=5, f=13), h = 8
+5. Calculated heuristic values: (3, 2)=8, (2, 3)=8
+6. Selected next location: (3, 2)
+7. Reason: lowest f in OPEN is 13 at (3, 2); 2 nodes tie at 13 [(3, 2), (2, 3)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o . X . .
+  2 * * R o . X G .
+  3 X X o G . . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 9 ---
+1. Current robot location (node expanded): (3, 2)
+   g = 5, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (3, 2) [13], (2, 3) [13], (1, 1) [17], (3, 0) [19], (3, 1) [19]
+   OPEN list after expanding (3, 2): (4, 2) [13], (2, 3) [13], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19]
+3. CLOSED list (explored, including (3, 2)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (3, 2)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (4, 2): added (g=6, f=13), h = 7
+     North (3, 1): not better (g=10 <= 12)
+     West  (2, 2): already in CLOSED
+     South (3, 3): added (g=10, f=17), h = 7
+5. Calculated heuristic values: (4, 2)=7, (3, 3)=7
+6. Selected next location: (4, 2)
+7. Reason: lowest f in OPEN is 13 at (4, 2); 2 nodes tie at 13 [(4, 2), (2, 3)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o . X . .
+  2 * * * R o X G .
+  3 X X o o . . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 10 ---
+1. Current robot location (node expanded): (4, 2)
+   g = 6, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (4, 2) [13], (2, 3) [13], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19]
+   OPEN list after expanding (4, 2): (2, 3) [13], (4, 3) [13], (4, 1) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19]
+3. CLOSED list (explored, including (4, 2)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (5, 2): blocked (X)
+     North (4, 1): added (g=7, f=15), h = 8
+     West  (3, 2): already in CLOSED
+     South (4, 3): added (g=7, f=13), h = 6
+5. Calculated heuristic values: (4, 1)=8, (4, 3)=6
+6. Selected next location: (2, 3)
+7. Reason: lowest f in OPEN is 13 at (2, 3); 2 nodes tie at 13 [(2, 3), (4, 3)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o o X . .
+  2 * * * * R X G .
+  3 X X o o o . . .
+  4 . . . . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 11 ---
+1. Current robot location (node expanded): (2, 3)
+   g = 5, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (2, 3) [13], (4, 3) [13], (4, 1) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19]
+   OPEN list after expanding (2, 3): (4, 3) [13], (2, 4) [13], (4, 1) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19]
+3. CLOSED list (explored, including (2, 3)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (2, 3)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (3, 3): not better (g=10 <= 10)
+     North (2, 2): already in CLOSED
+     West  (1, 3): blocked (X)
+     South (2, 4): added (g=6, f=13), h = 7
+5. Calculated heuristic values: (2, 4)=7
+6. Selected next location: (4, 3)
+7. Reason: lowest f in OPEN is 13 at (4, 3); 2 nodes tie at 13 [(4, 3), (2, 4)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o o X . .
+  2 * * * * * X G .
+  3 X X R o o . . .
+  4 . . o . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 12 ---
+1. Current robot location (node expanded): (4, 3)
+   g = 7, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (4, 3) [13], (2, 4) [13], (4, 1) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19]
+   OPEN list after expanding (4, 3): (5, 3) [13], (2, 4) [13], (4, 1) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19]
+3. CLOSED list (explored, including (4, 3)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (2, 3), (4, 3)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (5, 3): added (g=8, f=13), h = 5
+     North (4, 2): already in CLOSED
+     West  (3, 3): not better (g=10 <= 12)
+     South (4, 4): blocked (X)
+5. Calculated heuristic values: (5, 3)=5
+6. Selected next location: (5, 3)
+7. Reason: lowest f in OPEN is 13 at (5, 3); 2 nodes tie at 13 [(5, 3), (2, 4)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o o X . .
+  2 * * * * * X G .
+  3 X X * o R o . .
+  4 . . o . X . . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 13 ---
+1. Current robot location (node expanded): (5, 3)
+   g = 8, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (5, 3) [13], (2, 4) [13], (4, 1) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19]
+   OPEN list after expanding (5, 3): (6, 3) [13], (2, 4) [13], (5, 4) [13], (4, 1) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19]
+3. CLOSED list (explored, including (5, 3)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (2, 3), (4, 3), (5, 3)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (6, 3): added (g=9, f=13), h = 4
+     North (5, 2): blocked (X)
+     West  (4, 3): already in CLOSED
+     South (5, 4): added (g=9, f=13), h = 4
+5. Calculated heuristic values: (6, 3)=4, (5, 4)=4
+6. Selected next location: (6, 3)
+7. Reason: lowest f in OPEN is 13 at (6, 3); 3 nodes tie at 13 [(6, 3), (2, 4), (5, 4)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o o X . .
+  2 * * * * * X G .
+  3 X X * o * R o .
+  4 . . o . X o . .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 14 ---
+1. Current robot location (node expanded): (6, 3)
+   g = 9, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (6, 3) [13], (2, 4) [13], (5, 4) [13], (4, 1) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19]
+   OPEN list after expanding (6, 3): (7, 3) [13], (2, 4) [13], (5, 4) [13], (6, 4) [13], (4, 1) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19]
+3. CLOSED list (explored, including (6, 3)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (2, 3), (4, 3), (5, 3), (6, 3)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (7, 3): added (g=10, f=13), h = 3
+     North (6, 2): added (g=14, f=19), h = 5
+     West  (5, 3): already in CLOSED
+     South (6, 4): added (g=10, f=13), h = 3
+5. Calculated heuristic values: (7, 3)=3, (6, 2)=5, (6, 4)=3
+6. Selected next location: (7, 3)
+7. Reason: lowest f in OPEN is 13 at (7, 3); 4 nodes tie at 13 [(7, 3), (2, 4), (5, 4), (6, 4)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o o X . .
+  2 * * * * * X o .
+  3 X X * o * * R o
+  4 . . o . X o o .
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 15 ---
+1. Current robot location (node expanded): (7, 3)
+   g = 10, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (7, 3) [13], (2, 4) [13], (5, 4) [13], (6, 4) [13], (4, 1) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19]
+   OPEN list after expanding (7, 3): (2, 4) [13], (5, 4) [13], (6, 4) [13], (7, 4) [13], (4, 1) [15], (7, 2) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19]
+3. CLOSED list (explored, including (7, 3)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (2, 3), (4, 3), (5, 3), (6, 3), (7, 3)
+4. Available neighbouring locations (order E, N, W, S):
+     North (7, 2): added (g=11, f=15), h = 4
+     West  (6, 3): already in CLOSED
+     South (7, 4): added (g=11, f=13), h = 2
+5. Calculated heuristic values: (7, 2)=4, (7, 4)=2
+6. Selected next location: (2, 4)
+7. Reason: lowest f in OPEN is 13 at (2, 4); 4 nodes tie at 13 [(2, 4), (5, 4), (6, 4), (7, 4)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o o X . .
+  2 * * * * * X o o
+  3 X X * o * * * R
+  4 . . o . X o o o
+  5 . G . . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 16 ---
+1. Current robot location (node expanded): (2, 4)
+   g = 6, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (2, 4) [13], (5, 4) [13], (6, 4) [13], (7, 4) [13], (4, 1) [15], (7, 2) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19]
+   OPEN list after expanding (2, 4): (3, 4) [13], (5, 4) [13], (6, 4) [13], (7, 4) [13], (2, 5) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19]
+3. CLOSED list (explored, including (2, 4)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (2, 3), (4, 3), (5, 3), (6, 3), (7, 3), (2, 4)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (3, 4): added (g=7, f=13), h = 6
+     North (2, 3): already in CLOSED
+     West  (1, 4): added (g=7, f=15), h = 8
+     South (2, 5): added (g=7, f=13), h = 6
+5. Calculated heuristic values: (3, 4)=6, (1, 4)=8, (2, 5)=6
+6. Selected next location: (3, 4)
+7. Reason: lowest f in OPEN is 13 at (3, 4); 5 nodes tie at 13 [(3, 4), (5, 4), (6, 4), (7, 4), (2, 5)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o o X . .
+  2 * * * * * X o o
+  3 X X * o * * * *
+  4 . o R o X o o o
+  5 . G o . . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 17 ---
+1. Current robot location (node expanded): (3, 4)
+   g = 7, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (3, 4) [13], (5, 4) [13], (6, 4) [13], (7, 4) [13], (2, 5) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19]
+   OPEN list after expanding (3, 4): (5, 4) [13], (6, 4) [13], (7, 4) [13], (2, 5) [13], (3, 5) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19]
+3. CLOSED list (explored, including (3, 4)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (2, 3), (4, 3), (5, 3), (6, 3), (7, 3), (2, 4), (3, 4)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (4, 4): blocked (X)
+     North (3, 3): not better (g=10 <= 12)
+     West  (2, 4): already in CLOSED
+     South (3, 5): added (g=8, f=13), h = 5
+5. Calculated heuristic values: (3, 5)=5
+6. Selected next location: (5, 4)
+7. Reason: lowest f in OPEN is 13 at (5, 4); 5 nodes tie at 13 [(5, 4), (6, 4), (7, 4), (2, 5), (3, 5)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o o X . .
+  2 * * * * * X o o
+  3 X X * o * * * *
+  4 . o * R X o o o
+  5 . G o o . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 18 ---
+1. Current robot location (node expanded): (5, 4)
+   g = 9, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (5, 4) [13], (6, 4) [13], (7, 4) [13], (2, 5) [13], (3, 5) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19]
+   OPEN list after expanding (5, 4): (6, 4) [13], (7, 4) [13], (2, 5) [13], (3, 5) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19]
+3. CLOSED list (explored, including (5, 4)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (2, 3), (4, 3), (5, 3), (6, 3), (7, 3), (2, 4), (3, 4), (5, 4)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (6, 4): not better (g=10 <= 10)
+     North (5, 3): already in CLOSED
+     West  (4, 4): blocked (X)
+     South (5, 5): blocked (X)
+5. Calculated heuristic values: none calculated
+6. Selected next location: (6, 4)
+7. Reason: lowest f in OPEN is 13 at (6, 4); 4 nodes tie at 13 [(6, 4), (7, 4), (2, 5), (3, 5)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o o X . .
+  2 * * * * * X o o
+  3 X X * o * * * *
+  4 . o * * X R o o
+  5 . G o o . X . .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 19 ---
+1. Current robot location (node expanded): (6, 4)
+   g = 10, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (6, 4) [13], (7, 4) [13], (2, 5) [13], (3, 5) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19]
+   OPEN list after expanding (6, 4): (7, 4) [13], (2, 5) [13], (3, 5) [13], (6, 5) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19]
+3. CLOSED list (explored, including (6, 4)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (2, 3), (4, 3), (5, 3), (6, 3), (7, 3), (2, 4), (3, 4), (5, 4), (6, 4)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (7, 4): not better (g=11 <= 11)
+     North (6, 3): already in CLOSED
+     West  (5, 4): already in CLOSED
+     South (6, 5): added (g=11, f=13), h = 2
+5. Calculated heuristic values: (6, 5)=2
+6. Selected next location: (7, 4)
+7. Reason: lowest f in OPEN is 13 at (7, 4); 4 nodes tie at 13 [(7, 4), (2, 5), (3, 5), (6, 5)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o o X . .
+  2 * * * * * X o o
+  3 X X * o * * * *
+  4 . o * * X * R o
+  5 . G o o . X o .
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 20 ---
+1. Current robot location (node expanded): (7, 4)
+   g = 11, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (7, 4) [13], (2, 5) [13], (3, 5) [13], (6, 5) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19]
+   OPEN list after expanding (7, 4): (2, 5) [13], (3, 5) [13], (6, 5) [13], (7, 5) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19]
+3. CLOSED list (explored, including (7, 4)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (2, 3), (4, 3), (5, 3), (6, 3), (7, 3), (2, 4), (3, 4), (5, 4), (6, 4), (7, 4)
+4. Available neighbouring locations (order E, N, W, S):
+     North (7, 3): already in CLOSED
+     West  (6, 4): already in CLOSED
+     South (7, 5): added (g=12, f=13), h = 1
+5. Calculated heuristic values: (7, 5)=1
+6. Selected next location: (2, 5)
+7. Reason: lowest f in OPEN is 13 at (2, 5); 4 nodes tie at 13 [(2, 5), (3, 5), (6, 5), (7, 5)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o o X . .
+  2 * * * * * X o o
+  3 X X * o * * * *
+  4 . o * * X * * R
+  5 . G o o . X o o
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 21 ---
+1. Current robot location (node expanded): (2, 5)
+   g = 7, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (2, 5) [13], (3, 5) [13], (6, 5) [13], (7, 5) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19]
+   OPEN list after expanding (2, 5): (3, 5) [13], (6, 5) [13], (7, 5) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19], (1, 5) [19]
+3. CLOSED list (explored, including (2, 5)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (2, 3), (4, 3), (5, 3), (6, 3), (7, 3), (2, 4), (3, 4), (5, 4), (6, 4), (7, 4), (2, 5)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (3, 5): not better (g=8 <= 8)
+     North (2, 4): already in CLOSED
+     West  (1, 5): added (g=12, f=19), h = 7
+     South (2, 6): blocked (X)
+5. Calculated heuristic values: (1, 5)=7
+6. Selected next location: (3, 5)
+7. Reason: lowest f in OPEN is 13 at (3, 5); 3 nodes tie at 13 [(3, 5), (6, 5), (7, 5)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o o X . .
+  2 * * * * * X o o
+  3 X X * o * * * *
+  4 . o * * X * * *
+  5 . o R o . X o o
+  6 . . X . . . . E
+  7 . . . G . . X .
+
+--- Iteration 22 ---
+1. Current robot location (node expanded): (3, 5)
+   g = 8, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (3, 5) [13], (6, 5) [13], (7, 5) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19], (1, 5) [19]
+   OPEN list after expanding (3, 5): (4, 5) [13], (6, 5) [13], (7, 5) [13], (3, 6) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19], (1, 5) [19]
+3. CLOSED list (explored, including (3, 5)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (2, 3), (4, 3), (5, 3), (6, 3), (7, 3), (2, 4), (3, 4), (5, 4), (6, 4), (7, 4), (2, 5), (3, 5)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (4, 5): added (g=9, f=13), h = 4
+     North (3, 4): already in CLOSED
+     West  (2, 5): already in CLOSED
+     South (3, 6): added (g=9, f=13), h = 4
+5. Calculated heuristic values: (4, 5)=4, (3, 6)=4
+6. Selected next location: (4, 5)
+7. Reason: lowest f in OPEN is 13 at (4, 5); 4 nodes tie at 13 [(4, 5), (6, 5), (7, 5), (3, 6)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o o X . .
+  2 * * * * * X o o
+  3 X X * o * * * *
+  4 . o * * X * * *
+  5 . o * R o X o o
+  6 . . X o . . . E
+  7 . . . G . . X .
+
+--- Iteration 23 ---
+1. Current robot location (node expanded): (4, 5)
+   g = 9, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (4, 5) [13], (6, 5) [13], (7, 5) [13], (3, 6) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19], (1, 5) [19]
+   OPEN list after expanding (4, 5): (6, 5) [13], (7, 5) [13], (3, 6) [13], (4, 6) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19], (1, 5) [19]
+3. CLOSED list (explored, including (4, 5)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (2, 3), (4, 3), (5, 3), (6, 3), (7, 3), (2, 4), (3, 4), (5, 4), (6, 4), (7, 4), (2, 5), (3, 5), (4, 5)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (5, 5): blocked (X)
+     North (4, 4): blocked (X)
+     West  (3, 5): already in CLOSED
+     South (4, 6): added (g=10, f=13), h = 3
+5. Calculated heuristic values: (4, 6)=3
+6. Selected next location: (6, 5)
+7. Reason: lowest f in OPEN is 13 at (6, 5); 4 nodes tie at 13 [(6, 5), (7, 5), (3, 6), (4, 6)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o o X . .
+  2 * * * * * X o o
+  3 X X * o * * * *
+  4 . o * * X * * *
+  5 . o * * R X o o
+  6 . . X o o . . E
+  7 . . . G . . X .
+
+--- Iteration 24 ---
+1. Current robot location (node expanded): (6, 5)
+   g = 11, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (6, 5) [13], (7, 5) [13], (3, 6) [13], (4, 6) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19], (1, 5) [19]
+   OPEN list after expanding (6, 5): (7, 5) [13], (3, 6) [13], (4, 6) [13], (6, 6) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19], (1, 5) [19]
+3. CLOSED list (explored, including (6, 5)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (2, 3), (4, 3), (5, 3), (6, 3), (7, 3), (2, 4), (3, 4), (5, 4), (6, 4), (7, 4), (2, 5), (3, 5), (4, 5), (6, 5)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (7, 5): not better (g=12 <= 12)
+     North (6, 4): already in CLOSED
+     West  (5, 5): blocked (X)
+     South (6, 6): added (g=12, f=13), h = 1
+5. Calculated heuristic values: (6, 6)=1
+6. Selected next location: (7, 5)
+7. Reason: lowest f in OPEN is 13 at (7, 5); 4 nodes tie at 13 [(7, 5), (3, 6), (4, 6), (6, 6)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o o X . .
+  2 * * * * * X o o
+  3 X X * o * * * *
+  4 . o * * X * * *
+  5 . o * * * X R o
+  6 . . X o o . o E
+  7 . . . G . . X .
+
+--- Iteration 25 ---
+1. Current robot location (node expanded): (7, 5)
+   g = 12, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (7, 5) [13], (3, 6) [13], (4, 6) [13], (6, 6) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19], (1, 5) [19]
+   OPEN list after expanding (7, 5): (3, 6) [13], (4, 6) [13], (6, 6) [13], (7, 6) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19], (1, 5) [19]
+3. CLOSED list (explored, including (7, 5)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (2, 3), (4, 3), (5, 3), (6, 3), (7, 3), (2, 4), (3, 4), (5, 4), (6, 4), (7, 4), (2, 5), (3, 5), (4, 5), (6, 5), (7, 5)
+4. Available neighbouring locations (order E, N, W, S):
+     North (7, 4): already in CLOSED
+     West  (6, 5): already in CLOSED
+     South (7, 6): added (g=13, f=13), h = 0
+5. Calculated heuristic values: (7, 6)=0
+6. Selected next location: (3, 6)
+7. Reason: lowest f in OPEN is 13 at (3, 6); 4 nodes tie at 13 [(3, 6), (4, 6), (6, 6), (7, 6)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o o X . .
+  2 * * * * * X o o
+  3 X X * o * * * *
+  4 . o * * X * * *
+  5 . o * * * X * R
+  6 . . X o o . o E
+  7 . . . G . . X .
+
+--- Iteration 26 ---
+1. Current robot location (node expanded): (3, 6)
+   g = 9, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (3, 6) [13], (4, 6) [13], (6, 6) [13], (7, 6) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19], (1, 5) [19]
+   OPEN list after expanding (3, 6): (4, 6) [13], (6, 6) [13], (7, 6) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19], (1, 5) [19], (3, 7) [19]
+3. CLOSED list (explored, including (3, 6)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (2, 3), (4, 3), (5, 3), (6, 3), (7, 3), (2, 4), (3, 4), (5, 4), (6, 4), (7, 4), (2, 5), (3, 5), (4, 5), (6, 5), (7, 5), (3, 6)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (4, 6): not better (g=10 <= 10)
+     North (3, 5): already in CLOSED
+     West  (2, 6): blocked (X)
+     South (3, 7): added (g=14, f=19), h = 5
+5. Calculated heuristic values: (3, 7)=5
+6. Selected next location: (4, 6)
+7. Reason: lowest f in OPEN is 13 at (4, 6); 3 nodes tie at 13 [(4, 6), (6, 6), (7, 6)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o o X . .
+  2 * * * * * X o o
+  3 X X * o * * * *
+  4 . o * * X * * *
+  5 . o * * * X * *
+  6 . . X R o . o E
+  7 . . . o . . X .
+
+--- Iteration 27 ---
+1. Current robot location (node expanded): (4, 6)
+   g = 10, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (4, 6) [13], (6, 6) [13], (7, 6) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19], (1, 5) [19], (3, 7) [19]
+   OPEN list after expanding (4, 6): (5, 6) [13], (6, 6) [13], (7, 6) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (4, 7) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19], (1, 5) [19], (3, 7) [19]
+3. CLOSED list (explored, including (4, 6)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (2, 3), (4, 3), (5, 3), (6, 3), (7, 3), (2, 4), (3, 4), (5, 4), (6, 4), (7, 4), (2, 5), (3, 5), (4, 5), (6, 5), (7, 5), (3, 6), (4, 6)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (5, 6): added (g=11, f=13), h = 2
+     North (4, 5): already in CLOSED
+     West  (3, 6): already in CLOSED
+     South (4, 7): added (g=11, f=15), h = 4
+5. Calculated heuristic values: (5, 6)=2, (4, 7)=4
+6. Selected next location: (5, 6)
+7. Reason: lowest f in OPEN is 13 at (5, 6); 3 nodes tie at 13 [(5, 6), (6, 6), (7, 6)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o o X . .
+  2 * * * * * X o o
+  3 X X * o * * * *
+  4 . o * * X * * *
+  5 . o * * * X * *
+  6 . . X * R o o E
+  7 . . . o o . X .
+
+--- Iteration 28 ---
+1. Current robot location (node expanded): (5, 6)
+   g = 11, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (5, 6) [13], (6, 6) [13], (7, 6) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (4, 7) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19], (1, 5) [19], (3, 7) [19]
+   OPEN list after expanding (5, 6): (6, 6) [13], (7, 6) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (4, 7) [15], (5, 7) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19], (1, 5) [19], (3, 7) [19]
+3. CLOSED list (explored, including (5, 6)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (2, 3), (4, 3), (5, 3), (6, 3), (7, 3), (2, 4), (3, 4), (5, 4), (6, 4), (7, 4), (2, 5), (3, 5), (4, 5), (6, 5), (7, 5), (3, 6), (4, 6), (5, 6)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (6, 6): not better (g=12 <= 12)
+     North (5, 5): blocked (X)
+     West  (4, 6): already in CLOSED
+     South (5, 7): added (g=12, f=15), h = 3
+5. Calculated heuristic values: (5, 7)=3
+6. Selected next location: (6, 6)
+7. Reason: lowest f in OPEN is 13 at (6, 6); 2 nodes tie at 13 [(6, 6), (7, 6)]: broken by the direction that generated them, East > North > West > South, then by insertion order
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o o X . .
+  2 * * * * * X o o
+  3 X X * o * * * *
+  4 . o * * X * * *
+  5 . o * * * X * *
+  6 . . X * * R o E
+  7 . . . o o o X .
+
+--- Iteration 29 ---
+1. Current robot location (node expanded): (6, 6)
+   g = 12, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (6, 6) [13], (7, 6) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (4, 7) [15], (5, 7) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19], (1, 5) [19], (3, 7) [19]
+   OPEN list after expanding (6, 6): (7, 6) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (4, 7) [15], (5, 7) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19], (1, 5) [19], (3, 7) [19]
+3. CLOSED list (explored, including (6, 6)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (2, 3), (4, 3), (5, 3), (6, 3), (7, 3), (2, 4), (3, 4), (5, 4), (6, 4), (7, 4), (2, 5), (3, 5), (4, 5), (6, 5), (7, 5), (3, 6), (4, 6), (5, 6), (6, 6)
+4. Available neighbouring locations (order E, N, W, S):
+     East  (7, 6): not better (g=13 <= 13)
+     North (6, 5): already in CLOSED
+     West  (5, 6): already in CLOSED
+     South (6, 7): blocked (X)
+5. Calculated heuristic values: none calculated
+6. Selected next location: (7, 6)
+7. Reason: lowest f in OPEN is 13 at (7, 6)
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o o X . .
+  2 * * * * * X o o
+  3 X X * o * * * *
+  4 . o * * X * * *
+  5 . o * * * X * *
+  6 . . X * * * R E
+  7 . . . o o o X .
+
+--- Iteration 30 ---
+1. Current robot location (node expanded): (7, 6)
+   g = 13, f = g + h = 13
+2. OPEN list before the selection (sorted by key): (7, 6) [13], (4, 1) [15], (7, 2) [15], (1, 4) [15], (4, 7) [15], (5, 7) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19], (1, 5) [19], (3, 7) [19]
+   OPEN list after expanding (7, 6): (4, 1) [15], (7, 2) [15], (1, 4) [15], (4, 7) [15], (5, 7) [15], (1, 1) [17], (3, 3) [17], (3, 0) [19], (3, 1) [19], (6, 2) [19], (1, 5) [19], (3, 7) [19]
+3. CLOSED list (explored, including (7, 6)): (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (2, 3), (4, 3), (5, 3), (6, 3), (7, 3), (2, 4), (3, 4), (5, 4), (6, 4), (7, 4), (2, 5), (3, 5), (4, 5), (6, 5), (7, 5), (3, 6), (4, 6), (5, 6), (6, 6), (7, 6)
+4. Available neighbouring locations: none
+5. Calculated heuristic values: none calculated
+6. Selected next location: None
+7. Reason: the goal was removed from OPEN: the survivor is reached and the search stops
+8. Updated environment grid:
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S * * o . . . .
+  1 * o * o o X . .
+  2 * * * * * X o o
+  3 X X * o * * * *
+  4 . o * * X * * *
+  5 . o * * * X * *
+  6 . . X * * * * R
+  7 . . . o o o X .
+
+== Final route (steps 13) ==
+(0, 0) -> (1, 0) -> (2, 0) -> (2, 1) -> (2, 2) -> (3, 2) -> (4, 2) -> (4, 3) -> (5, 3) -> (6, 3) -> (7, 3) -> (7, 4) -> (7, 5) -> (7, 6)
+    0 1 2 3 4 5 6 7   (x = column)
+  0 S + + F . . . .
+  1 * G + F . X . .
+  2 * * + + + X G .
+  3 X X * G + + + +
+  4 . . * * X * * +
+  5 . G * * * X * +
+  6 . . X * * * * E
+  7 . . . G . . X .
+Legend: R robot, S start, E survivor, . safe (1), G gas (5), F fire (7), X collapsed (blocked), + final route, * explored (CLOSED), o frontier (OPEN)
+Steps taken: 13; fire regions encountered: 0; gas regions encountered: 0
+Total accumulated environmental risk cost: 0 (risk penalty above safe cost: 0); total path cost: 13; final heuristic value: 0
+Optimal cost (Dijkstra reference): 13; this route is optimal
+Nodes expanded 30, generated 42, peak OPEN+CLOSED 42, off-route expansions 16, median time 1.5367 ms
+
+== Performance evaluation: the seven assignment metrics (Test Case 1 = first survivor) ==
+Algorithm Survivor  Nodes Expanded Execution Time (ms) Memory (OPEN+CLOSED) Path Cost Path Length Heuristic Value Hazards fire/gas/total
+----------------------------------------------------------------------------------------------------------------------------------------
+GBFS-h1   (7, 6)                14              0.4549                   24        19          13               0                  1/0/1
+GBFS-h2   (7, 6)                14              1.8016                   25        13          13               0                  0/0/0
+A*-h1     (7, 6)                30              1.5367                   42        13          13               0                  0/0/0
+
+== Completeness, optimality, risk and exploration waste (Test Case 1) ==
+Algorithm Survivor  Found Reachable Complete Optimal cost Path cost Optimal? Risk cost Risk penalty Generated Off-route Off-route %
+-----------------------------------------------------------------------------------------------------------------------------------
+GBFS-h1   (7, 6)      yes       yes      yes           13        19       no         7            6        24         0        0.0%
+GBFS-h2   (7, 6)      yes       yes      yes           13        13      yes         0            0        25         0        0.0%
+A*-h1     (7, 6)      yes       yes      yes           13        13      yes         0            0        42        16       53.3%
+
+== Answers to the guided questions (from the measured results) ==
+Q1. Does GBFS-h1 select a shorter route than GBFS-h2? same (steps: h1 = 13, h2 = 13; path cost: h1 = 19, h2 = 13).
+Q2. Does h2 reduce the number of hazardous cells entered? yes (hazards: h1 = 1, h2 = 0).
+Q3. Does A*-h1 find a lower-cost route than both GBFS implementations? no, it is lower than GBFS-h1 and equal to GBFS-h2 (path cost: A* = 13, GBFS-h1 = 19, GBFS-h2 = 13).
+Q4. Which algorithm expands the fewest nodes? GBFS-h1 and GBFS-h2 (14 expansions; GBFS-h1 = 14, GBFS-h2 = 14, A*-h1 = 30).
+
+== All runs, nearest-first sequence per algorithm: the seven metrics ==
+Algorithm Survivor  Nodes Expanded Execution Time (ms) Memory (OPEN+CLOSED) Path Cost Path Length Heuristic Value Hazards fire/gas/total
+----------------------------------------------------------------------------------------------------------------------------------------
+GBFS-h1   (7, 6)                14              0.4549                   24        19          13               0                  1/0/1
+GBFS-h2   (7, 6)                14              1.8016                   25        13          13               0                  0/0/0
+A*-h1     (7, 6)                30              1.5367                   42        13          13               0                  0/0/0
+
+== All runs: completeness, optimality, risk and exploration waste ==
+Algorithm Survivor  Found Reachable Complete Optimal cost Path cost Optimal? Risk cost Risk penalty Generated Off-route Off-route %
+-----------------------------------------------------------------------------------------------------------------------------------
+GBFS-h1   (7, 6)      yes       yes      yes           13        19       no         7            6        24         0        0.0%
+GBFS-h2   (7, 6)      yes       yes      yes           13        13      yes         0            0        25         0        0.0%
+A*-h1     (7, 6)      yes       yes      yes           13        13      yes         0            0        42        16       53.3%
+
+Images written: initial_environment.png, route_GBFS-h1_survivor_7_6.png, route_GBFS-h2_survivor_7_6.png, route_Astar-h1_survivor_7_6.png, heatmap_h1_survivor_7_6.png, heatmap_h2_survivor_7_6.png
+== Model B (adjacency list) compared with Model A (implicit grid), first survivor ==
+Model B build: 224 neighbour entries, median build 0.1834 ms, peak extra memory 10.2 KB
+algorithm  model    expanded  median ms  same result
+GBFS-h1    A grid         14     0.1507         True
+GBFS-h1    B list         14     0.1278         True
+GBFS-h2    A grid         14     0.6062         True
+GBFS-h2    B list         14     0.6656         True
+A*-h1      A grid         30     0.4298         True
+A*-h1      B list         30     0.3775         True
+
+== Self-tests ==
+PASS  OPEN full raises (OPEN is full (capacity 2); cannot insert c)
+PASS  OPEN empty raises (OPEN is empty; nothing to remove)
+PASS  CLOSED full raises (CLOSED is full (capacity 1); cannot add y)
+PASS  equal keys leave in direction order (East before South)
+PASS  ragged grid reported ['line 5: row has 2 cells, expected 3 (ragged grid)']
+PASS  unknown symbol reported
+PASS  survivor on X skipped ['survivor (2,0) is on a collapsed cell (X); skipped', 'no valid survivor left to rescue']
+PASS  start equal to survivor and out-of-grid survivor skipped ['survivor (0,0) is the start cell; skipped', 'survivor (9,9) is outside the grid; skipped', 'no valid survivor left to rescue']
+PASS  zero cost rejected ["cost of 'G' must be positive, got 0.0"]
+PASS  cost below 1 gives an optimality warning
+PASS  start outside the grid reported
+PASS  plain, compact and index-labelled grids give the same grid []
+PASS  Test Case 1 start and survivor ((0, 0), (7, 6))
+PASS  heuristic h1 at (0,0) to (7,6) = 13
+PASS  heuristic h1 at goal = 0
+PASS  heuristic h2 at (0,0) equals the hand value 13 x 88/56 (20.4286)
+PASS  tie-break order is E, N, W, S
+PASS  iteration 1 ties East and South at h = 12 and selects East (1, 0) ((1, 0); lowest h in OPEN is 12 at (1, 0); 2 nodes tie at 12 [(1, 0), (0, 1)]: broken by the direction that generated them, East > North > West > South, then by insertion order)
+PASS  iteration log lists all eight items including the updated grid
+PASS  logging on and off give identical routes and counts
+PASS  A* path cost equals the Dijkstra optimum on Test Case 1 (A* 13, Dijkstra 13)
+PASS  every route avoids X, moves one cell at a time and starts and ends correctly
+PASS  heuristic trap: GBFS-h1 cost is higher than A* cost, and A* is optimal (GBFS 10, A* 6, optimum 6)
+PASS  no path reported by gbfs-h1 (expanded 2)
+PASS  no path reported by gbfs-h2 (expanded 2)
+PASS  no path reported by astar-h1 (expanded 2)
+PASS  OPEN capacity error handled inside search (search returned without a crash)
+PASS  tiny OPEN capacity reports 'OPEN is full' (OPEN is full (capacity 1); cannot insert (0, 1))
+PASS  A* cost <= GBFS cost on an open grid (A* 3, GBFS 3)
+PASS  nearest-first order from (0,0) among (7,6), (7,0), (2,7) is (7,0)
+PASS  Model B (adjacency list) gives the same routes as Model A
+PASS  median timing returns a positive number
+Self-tests: 32 passed, 0 failed

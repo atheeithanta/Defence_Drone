@@ -1,0 +1,15 @@
+# PS04 input - Test Case 1: Moderate-Risk Rescue Environment
+# Robot starts at (0,0). Survivor at (7,6) = column 7, row 6 (x = column, y = row).
+# Symbols: S start, E survivor, . corridor, G gas, F fire, X collapsed (blocked).
+rows: 8
+cols: 8
+grid:
+S . . F . . . .
+. G . F . X . .
+. . . . . X G .
+X X . G . . . .
+. . . . X . . .
+. G . . . X . .
+. . X . . . . E
+. . . G . . X .
+survivors: (7,6)

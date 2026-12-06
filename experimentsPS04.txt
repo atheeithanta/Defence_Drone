@@ -1,0 +1,21 @@
+Complexity experiments: random grids, seeds [1, 2, 3, 4, 5], sizes [8, 16, 32], mix {'X': 0.2, 'G': 0.1, 'F': 0.05}, capacity = cells, logging off, median time of 3 runs
+algorithm   size reachable  found  optimal  expanded  generated    peak   time_ms   steps  cost/opt
+GBFS-h1        8       3/5    3/5      0/3      26.6       33.0    33.0    0.0970    15.3     1.788
+GBFS-h1       16       5/5    5/5      0/5      37.0       65.8    65.8    0.1536    33.2     1.604
+GBFS-h1       32       4/5    4/5      0/4     225.4      279.0   279.0    0.8970    70.5     1.960
+  GBFS-h1: expanded nodes grow about N^0.77 (least-squares fit over 3 sizes; N = number of cells)
+GBFS-h2        8       3/5    3/5      0/3      26.4       34.2    34.2    0.3539    14.7     1.206
+GBFS-h2       16       5/5    5/5      0/5      35.6       68.6    68.6    1.8323    31.2     1.316
+GBFS-h2       32       4/5    4/5      0/4     226.0      283.6   283.6   24.3312    66.0     1.556
+  GBFS-h2: expanded nodes grow about N^0.77 (least-squares fit over 3 sizes; N = number of cells)
+A*-h1          8       3/5    3/5      3/3      41.4       45.2    45.2    0.1873    14.0     1.000
+A*-h1         16       5/5    5/5      5/5     126.0      152.0   152.0    0.6106    30.4     1.000
+A*-h1         32       4/5    4/5      4/4     554.8      606.2   606.2    3.5814    63.5     1.000
+  A*-h1: expanded nodes grow about N^0.94 (least-squares fit over 3 sizes; N = number of cells)
+Completeness check: found == reachable in 45 of 45 runs (an unreachable survivor is correctly reported as not found).
+Exploration waste (expanded nodes not on the final route, mean share over found runs):
+  GBFS-h1: 6.0% off-route, 1.10 expansions per route step
+  GBFS-h2: 9.1% off-route, 1.15 expansions per route step
+  A*-h1: 72.9% off-route, 5.00 expansions per route step
+Plot: complexity_loglog.png
+Raw results: experiments_results.csv
